@@ -7,7 +7,7 @@ import { FONT_FAMILY, FONT_FILE } from "./meter-config";
 import { dbfsToMeterDb, initialChannel, stepChannel, toDbfs, type ChannelState } from "./meter-logic";
 import { MeterRenderer } from "./meter-render";
 import type { PeakMessage } from "./peak-worklet";
-import { CHASSIS_HEIGHT, CHASSIS_WIDTH, parseMeterHash } from "./shared";
+import { CHASSIS_HEIGHT, CHASSIS_WIDTH, parseMeterHash, type MeterStateRequest, type MeterStateResponse } from "./shared";
 import { NowPlayingView } from "./nowplaying-view";
 import { TapeEngine } from "./tape/engine";
 import { loadSettings, loadUiState, saveSettings, saveUiState } from "./tape/settings";
@@ -198,6 +198,8 @@ async function start(): Promise<void> {
     loadWorklet("dropout-worklet.js"),
     loadWorklet("dolby-worklet.js"),
   ]);
+  // 読み込んでいる間にタブが閉じられたなど、すでに止まっていれば続けない（案内も上書きしない）
+  if (fatal !== null) return;
   if (!peak) {
     // メーターと無音の判定がどちらも計測ノード頼みなので、読み込めなければ
     // 他の開始失敗と同じく、再起動の案内（notice.restart）で止める
@@ -270,6 +272,12 @@ ui.start.addEventListener("click", () => {
 });
 
 window.addEventListener("pagehide", stop);
+
+// アイコンが押されたとき、Service Worker がこの窓を開き直すかどうかを決めるために問い合わせてくる
+chrome.runtime.onMessage.addListener((msg: MeterStateRequest, _sender, sendResponse: (r: MeterStateResponse) => void) => {
+  if (msg?.type !== "spct-meter-state" || msg.tabId !== parseMeterHash(location.hash).tabId) return;
+  sendResponse({ stopped: fatal !== null });
+});
 
 // ---- 窓の大きさ ----
 /**

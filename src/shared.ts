@@ -17,6 +17,17 @@ export interface MeterParams {
   tabId: number | null;
 }
 
+/** Service Worker からメーターの窓への問い合わせ。対象のタブが tabId の窓だけが答える */
+export interface MeterStateRequest {
+  type: "spct-meter-state";
+  tabId: number;
+}
+
+export interface MeterStateResponse {
+  /** エラーで止まっていて、開き直さないと動かない */
+  stopped: boolean;
+}
+
 export function buildMeterHash(streamId: string, tabId: number): string {
   return `#streamId=${encodeURIComponent(streamId)}&tabId=${tabId}`;
 }

@@ -320,7 +320,7 @@ export class TapeEngine {
     this.play.connect(this.wet).connect(this.output);
   }
 
-  /** 後始まり。リールのタイマーを止める（窓側の stop() から呼ぶ） */
+  /** 後始末。リールのタイマーを止める（窓側の stop() から呼ぶ） */
   dispose(): void {
     clearInterval(this.reelTimer);
   }

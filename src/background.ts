@@ -3,7 +3,15 @@
  * Service Worker は停止しうるので、状態はグローバル変数に持たず、
  * 既存の窓は毎回 chrome.runtime.getContexts() で探す。
  */
-import { METER_PAGE, VIEW_HEIGHT, VIEW_WIDTH, buildMeterHash, parseMeterHash } from "./shared";
+import {
+  METER_PAGE,
+  VIEW_HEIGHT,
+  VIEW_WIDTH,
+  buildMeterHash,
+  parseMeterHash,
+  type MeterStateRequest,
+  type MeterStateResponse,
+} from "./shared";
 
 const METER_URL = chrome.runtime.getURL(METER_PAGE);
 
@@ -63,6 +71,17 @@ async function findMeters(): Promise<MeterContext[]> {
   return result;
 }
 
+/** メーターの窓がエラーで止まっているか。答えがなければ、動いているものとして扱う */
+async function isStopped(targetTabId: number): Promise<boolean> {
+  try {
+    const req: MeterStateRequest = { type: "spct-meter-state", tabId: targetTabId };
+    const res = (await chrome.runtime.sendMessage(req)) as MeterStateResponse | undefined;
+    return res?.stopped === true;
+  } catch {
+    return false;
+  }
+}
+
 /** 連打で窓が二重に開かないようにするための一時的な印（SW停止で消えても問題ない） */
 let busy = false;
 
@@ -82,16 +101,16 @@ async function openMeter(tab: chrome.tabs.Tab): Promise<void> {
 
   const meters = await findMeters();
 
-  // 同じタブ: 既存の窓を前面に出すだけ（二重取得しない）
+  // 同じタブ: 既存の窓を前面に出すだけ（二重取得しない）。エラーで止まっていたら、下に進んで開き直す
   const same = meters.find((m) => m.targetTabId === targetTabId);
-  if (same) {
+  if (same && !(await isStopped(targetTabId))) {
     // ページを読み込み直してスクリプトが消えていたら、入れ直す
     await injectNowPlaying(targetTabId);
     await chrome.windows.update(same.windowId, { focused: true });
     return;
   }
 
-  // 別のタブ: 新しい streamId を取ってから既存の窓を閉じ、開き直す
+  // 別のタブ、または止まった窓: 新しい streamId を取ってから既存の窓を閉じ、開き直す
   const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId });
   await injectNowPlaying(targetTabId);
 
