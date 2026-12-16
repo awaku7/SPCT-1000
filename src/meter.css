@@ -225,3 +225,25 @@ body {
 .debug[hidden] { display: none; }
 .debug dt { color: #6f7f7b; }
 .debug dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- ハイコントラスト（強制カラーモード） ----
+ * 強制カラーでは色がシステム色に置き換わり、色だけで示した状態が読めなくなる。
+ * 点灯・選択・再生中などを、システム色と色以外の手がかりで分かるようにする。
+ * このブロックは forced-colors のときだけ効くので、通常の表示は変わらない。 */
+@media (forced-colors: active) {
+  /* FL管の点灯: 点灯中は Highlight 色＋下線（消灯は通常の文字色のまま） */
+  .fl.on, .fl .on { color: Highlight; text-decoration: underline; text-underline-offset: 2px; }
+  /* 操作ボタンの印: 背景色で描いた形は背景ごと潰れるので、ボタンの文字色で描く */
+  .tp i { background: ButtonText; }
+  .tp:disabled i { background: GrayText; }
+  /* 再生中: 光る枠（box-shadow）は消えるので、枠の色で示す */
+  .tp-play.playing { border-color: Highlight; }
+  /* 開いているキーと、押されている・選ばれている項目 */
+  .key[aria-expanded="true"]::before { border-color: Highlight; }
+  .key[aria-expanded="true"] > span { color: Highlight; text-decoration: underline; text-underline-offset: 2px; }
+  .tape-col button[aria-pressed="true"] { color: Highlight; border-color: Highlight; }
+  .tab[aria-selected="true"] { color: Highlight; border-bottom-color: Highlight; }
+  /* フォーカスの輪郭 */
+  :focus-visible { outline-color: Highlight; }
+  .key:focus-visible::before { outline-color: Highlight; }
+}
