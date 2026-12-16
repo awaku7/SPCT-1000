@@ -192,12 +192,18 @@ async function start(): Promise<void> {
       return false;
     }
   };
-  const [, azimuth, dropout, dolby] = await Promise.all([
+  const [peak, azimuth, dropout, dolby] = await Promise.all([
     loadWorklet("peak-worklet.js"),
     loadWorklet("azimuth-worklet.js"),
     loadWorklet("dropout-worklet.js"),
     loadWorklet("dolby-worklet.js"),
   ]);
+  if (!peak) {
+    // メーターと無音の判定がどちらも計測ノード頼みなので、読み込めなければ
+    // 他の開始失敗と同じく、再起動の案内（notice.restart）で止める
+    setFatal("restart");
+    return;
+  }
 
   const source = ctx.createMediaStreamSource(stream);
   // 取得中はタブの音が止まるため、出力へ戻す（必須）。テープシミュレータがオフなら加工しない
