@@ -1,0 +1,22 @@
+{
+  "name": "mametech-spct-1000",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "mametech SPCT-1000 — タブの再生音を、FL管風のピークメーターとテープシミュレータで楽しむChrome拡張",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "build:dev": "tsc --noEmit && vite build --mode development",
+    "testpage": "vite serve testpage --port 5180 --strictPort",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}

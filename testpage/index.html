@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>SPCT-1000 テスト信号</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.6 system-ui, "Hiragino Sans", sans-serif; max-width: 40em; margin: 32px auto; padding: 0 16px; }
+  fieldset { border: 1px solid #888; border-radius: 4px; margin: 0 0 16px; }
+  label { margin-right: 16px; white-space: nowrap; }
+  button { font: inherit; min-height: 44px; padding: 8px 20px; }
+  .warn { color: #c0392b; }
+  output { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+  <h1>SPCT-1000 テスト信号</h1>
+  <p>1 kHzの正弦波を既知のレベルで鳴らし、メーターの表示を確かめるためのページです（開発用）。</p>
+  <p class="warn">音量に注意してください。−6 dBFSはかなり大きな音です。先にパソコンの音量を下げてください。</p>
+
+  <fieldset>
+    <legend>レベル（dBFS）</legend>
+    <label><input type="radio" name="level" value="0"> 0</label>
+    <label><input type="radio" name="level" value="-6" checked> −6</label>
+    <label><input type="radio" name="level" value="-10"> −10</label>
+    <label><input type="radio" name="level" value="-13"> −13</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>チャンネル</legend>
+    <label><input type="checkbox" id="chL" checked> 左（L）</label>
+    <label><input type="checkbox" id="chR" checked> 右（R）</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>曲の情報（Media Session。メーターの「再生中の曲」の確認用）</legend>
+    <label><input type="radio" name="song" value="a" checked> 短い曲名</label>
+    <label><input type="radio" name="song" value="b"> 長い曲名（流れる）</label>
+    <label><input type="radio" name="song" value="none"> なし</label>
+    <label><input type="checkbox" id="noState"> 再生状態を報告しない</label>
+  </fieldset>
+
+  <p><button id="toggle" type="button">鳴らす</button></p>
+  <p>状態: <output id="status">停止中</output></p>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

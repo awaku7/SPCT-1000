@@ -1,0 +1,223 @@
+:root {
+  color-scheme: dark;
+  --blue: #86ffe9; --red: #ff5233; --bg: #050706; --panel: #0d1110; --ink: #c4d3cf; --sub: #74837f; --line: #1f2a27;
+  /* FL 管の表示: 点灯と消灯（消灯中もうっすら見える） */
+  --fl-on: #a7f8ea; --fl-off: #1b322e;
+  /* 筐体 */
+  --chassis: #1e1e1e; --key: #3f3f3f; --key-edge: #0c0c0c; --play-on: #20d3b0;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); overflow: hidden;
+  font: 12px/1.4 system-ui, "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+  display: flex; flex-direction: column;
+}
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- 本体 ----
+ * 座標は 824×252 の筐体を基準にした CSS ピクセル。
+ * 窓の幅に合わせて、--z（meter.ts が設定）で丸ごと拡大縮小する。 */
+.chassis { flex: none; position: relative; width: 824px; height: 252px; zoom: var(--z, 1); background: var(--chassis); overflow: hidden; }
+.chassis > * { position: absolute; }
+
+/* サイドウッド */
+.wood { top: 0; width: 32.4px; height: 252px; }
+.wood-l { left: 0; }
+.wood-r { right: 0; }
+.wood {
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / .18) 0 .6px, transparent .6px 2.3px, rgb(255 210 190 / .035) 2.3px 2.9px, transparent 2.9px 4.1px),
+    repeating-linear-gradient(90deg, transparent 0 7px, rgb(0 0 0 / .16) 7px 8.2px, transparent 8.2px 13px, rgb(255 200 180 / .03) 13px 14px, transparent 14px 19px),
+    linear-gradient(180deg, rgb(255 255 255 / .03), transparent 30%, transparent 70%, rgb(0 0 0 / .18)),
+    linear-gradient(90deg, #250808, #331010 35%, #2d0b0b 60%, #230707);
+}
+.wood-l { box-shadow: inset -1px 0 0 rgb(0 0 0 / .5); }
+.wood-r { box-shadow: inset 1px 0 0 rgb(0 0 0 / .5); }
+
+.top-band { left: 32.4px; top: 0; width: 759.2px; height: 15px; background: var(--chassis); }
+
+/* ---- FL 管の領域 ---- */
+.fl-area { left: 32.4px; top: 15px; width: 759.2px; height: 191.1px; background: var(--bg); }
+.fl-area > * { position: absolute; }
+
+.np-art {
+  left: 20.7px; top: 16.1px; width: 158.8px; height: 158.8px; object-fit: cover;
+  border-radius: 3px; background: #0b0f0e; box-shadow: 0 0 0 1px #1a2421;
+}
+.np-art:not([src]) { visibility: hidden; }
+
+.meter { left: 190.2px; top: 0; width: 560px; height: 116px; container-type: inline-size; }
+.meter canvas { display: block; width: 100%; height: 100%; }
+
+.notice, .overlay {
+  position: absolute; inset: 0; margin: 0; padding: 0 4cqw;
+  display: grid; place-items: center; text-align: center;
+  background: rgb(5 7 6 / .8);
+  color: var(--blue); font-size: 3cqw; line-height: 1.5; text-wrap: balance;
+  text-shadow: 0 0 .4em rgb(134 255 233 / .5);
+}
+.notice[hidden], .overlay[hidden] { display: none; }
+.start { width: 100%; border: 0; font-family: inherit; cursor: pointer; }
+.start:focus-visible { outline: 3px solid var(--blue); outline-offset: -6px; }
+
+/* 再生中の曲（ドットマトリクス風の書体） */
+.np { left: 207px; top: 117px; width: 368px; height: 66px; font-family: "SPCT Dot", monospace; color: var(--blue); text-shadow: 0 0 .35em rgb(134 255 233 / .55); }
+.np-line { position: absolute; left: 0; overflow: hidden; white-space: nowrap; }
+.np-line > span { display: inline-block; }
+.np-title { top: 0; width: 324px; font-size: 20px; line-height: 24px; }
+.np-artist { top: 26px; width: 360px; font-size: 15px; line-height: 18px; opacity: .9; }
+.np-album { top: 45px; width: 360px; font-size: 15px; line-height: 18px; opacity: .65; }
+.np.empty .np-title { width: 100%; font-size: 13px; opacity: .55; }
+.np-line.scroll > span { animation: np-scroll var(--dur) ease-in-out infinite alternate; }
+@keyframes np-scroll {
+  0%, 15% { transform: translateX(0); }
+  85%, 100% { transform: translateX(var(--shift)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .np-line.scroll > span { animation: none; }
+  .np-line { text-overflow: ellipsis; }
+}
+
+/* FL 管の小さな表示 */
+.fl { font: 600 11px/11px "Barlow Condensed", "Arial Narrow", sans-serif; color: var(--fl-off); white-space: nowrap; letter-spacing: .01em; }
+.fl.on, .fl .on { color: var(--fl-on); text-shadow: 0 0 3px rgb(134 255 233 / .65); }
+/* テープの銘柄は NORMAL / CrO2 / METAL の左に右寄せ。幅は一番長い銘柄（BASF Metal Maxima ’95、約 89px）が収まるだけ */
+.fl-tape { right: 123.6px; top: 111.6px; max-width: 94px; text-align: right; overflow: hidden; text-overflow: ellipsis; }
+.fl-type { right: 24.6px; top: 111.4px; display: flex; gap: 5.5px; }
+.fl-nr { left: 649.6px; top: 126.6px; display: flex; gap: 3.5px; }
+.fl-col { display: flex; flex-direction: column; align-items: center; transform: translateX(-50%); line-height: 12.1px; }
+.fl-deck { left: 605.9px; top: 137.9px; }
+.fl-meter { left: 659.5px; top: 162.2px; }
+.fl-output { left: 710.2px; top: 162.2px; }
+
+/* ---- 下のパネル ---- */
+.bottom { left: 32.4px; top: 206.1px; width: 759.2px; height: 45.9px; background: var(--chassis); }
+.bottom > * { position: absolute; }
+.logo { left: 205.7px; top: 2.8px; width: 170px; height: 37px; pointer-events: none; user-select: none; }
+
+/* 再生・停止・前・次 */
+.transport { inset: 0; pointer-events: none; }
+.tp {
+  position: absolute; pointer-events: auto; top: 4.4px; height: 33.3px; padding: 0; cursor: pointer;
+  background: var(--key); border: 2px solid var(--key-edge); border-radius: 5.4px;
+  display: grid; place-items: center;
+}
+.tp:hover:not(:disabled) { background: #474747; }
+.tp:active:not(:disabled) { background: #363636; }
+.tp:disabled { cursor: default; }
+.tp i { display: block; background: #cbcbcb; }
+.tp:disabled i { background: #7a7a7a; }
+.tp-stop { left: 4.9px; width: 40px; }
+.tp-play { left: 50.2px; width: 62.4px; }
+.tp-prev { left: 117.7px; width: 33.3px; }
+.tp-next { left: 156.3px; width: 33.3px; }
+.tp-stop i { width: 10.5px; height: 9.8px; }
+.tp-play i { width: 13.6px; height: 12.1px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.tp-prev i, .tp-next i { width: 12.6px; height: 12.2px; }
+.tp-prev i { clip-path: polygon(0 0, 25.3% 0, 25.3% 50%, 100% 0, 100% 100%, 25.3% 50%, 25.3% 100%, 0 100%); }
+.tp-next i { clip-path: polygon(0 0, 74.7% 50%, 74.7% 0, 100% 0, 100% 100%, 74.7% 100%, 74.7% 50%, 0 100%); }
+/* 再生中は再生ボタンのまわりが緑に光る */
+.tp-play.playing { border-color: var(--play-on); box-shadow: 0 0 6px rgb(32 211 176 / .55), inset 0 0 4px rgb(32 211 176 / .25); }
+
+/* FL 管の領域にくっついた長方形のボタン。押せる範囲は下の文字まで */
+.key { top: -1px; width: 43.8px; height: 33px; padding: 0; background: none; border: 0; cursor: pointer; color: #fff; }
+.key::before {
+  content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 16.1px;
+  background: var(--key); border: 2px solid var(--key-edge); border-top-width: 1px;
+}
+.key:hover::before { background: #474747; }
+.key:active::before { background: #343434; height: 15.1px; }
+.key[aria-expanded="true"]::before { background: #333; box-shadow: inset 0 2px 3px rgb(0 0 0 / .45); }
+.key > span {
+  /* ボタンの面（::before）は左右の枠 2px ずつの分だけ右に広い（疑似要素には * の box-sizing が効かない）ので、
+     文字も面の中心（+2px）に合わせる */
+  position: absolute; left: calc(50% + 2px); top: 21px; transform: translateX(-50%) scaleY(.86); transform-origin: 50% 0;
+  font: 600 11px/11px "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .02em; white-space: nowrap;
+}
+.key:focus-visible { outline: none; }
+.key:focus-visible::before { outline: 2px solid var(--blue); outline-offset: 1px; }
+.key-settings { left: 471.7px; }
+.key-tape { left: 530.3px; }
+.key-player { left: 584px; }
+.key-meter { left: 637.6px; }
+.key-output { left: 688.2px; }
+
+/* ---- 下に開くパネル ---- */
+.panel { flex: none; background: var(--panel); border-top: 1px solid var(--line); }
+.panel[hidden] { display: none; }
+
+/* テープの銘柄 */
+.tape-panel { padding: 8px 12px 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 12px; }
+.tape-col { display: grid; gap: 3px; align-content: start; }
+.tape-col h3 { margin: 0 0 2px; font-size: 11px; font-weight: 600; color: var(--sub); letter-spacing: .08em; }
+.tape-col button {
+  font: inherit; color: var(--ink); background: #151b19; border: 1px solid #2a3532; border-radius: 3px;
+  height: 22px; padding: 0 8px; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tape-col button:hover { border-color: #3d4c48; }
+.tape-col button[aria-pressed="true"] { color: var(--blue); border-color: #2f5c54; background: #17241f; }
+
+/* 詳細の調整 */
+.deck input[type="range"] { accent-color: var(--blue); height: 18px; margin: 0; }
+.deck output { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.deck select {
+  font: inherit; color: var(--ink); background: #151b19; border: 1px solid #2a3532; border-radius: 3px;
+  height: 26px; padding: 0 8px; cursor: pointer;
+}
+.details { padding: 6px 10px 8px; display: grid; gap: 4px; }
+.details label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; }
+.details input[type="checkbox"] { margin: 0; accent-color: var(--blue); }
+.checks { display: flex; gap: 16px; height: 22px; align-items: center; }
+.slider { display: grid; grid-template-columns: 9em 1fr 13.5em; align-items: center; gap: 8px; height: 22px; }
+.slider input[type="range"]:disabled { opacity: .35; }
+.slider .sublabel { padding-left: 1.6em; color: var(--sub); white-space: nowrap; }
+.plain { padding-left: 0.2em; white-space: nowrap; }
+.group { margin: 6px 0 0; padding-top: 4px; border-top: 1px solid #1b2422; font-size: 11px; font-weight: 600; color: var(--sub); letter-spacing: .08em; }
+.slider.dolby select { grid-column: 2 / 4; justify-self: start; }
+.slider.pos select { justify-self: start; }
+.lang-row { margin-bottom: 4px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 0 4px; }
+.tab {
+  background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 3px 14px 4px;
+  color: var(--sub); font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .12em; cursor: pointer;
+}
+.tab:hover, .tab:focus-visible { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--blue); border-bottom-color: var(--blue); }
+.page { display: grid; gap: 4px; }
+.page[hidden] { display: none; }
+.page-note { margin: 0 0 2px; color: var(--sub); font-size: 11px; }
+.spec-box { grid-column: 1 / -1; margin-top: 4px; padding-top: 4px; border-top: 1px solid #1b2422; }
+.spec-box .info-toggle { background: none; border: 0; padding: 0; height: 22px; color: var(--sub); font: inherit; font-size: 12px; cursor: pointer; }
+.spec-box .info-toggle:hover, .spec-box .info-toggle:focus-visible { color: var(--ink); }
+.about { gap: 2px; font-size: 12px; line-height: 1.6; }
+.about p { margin: 0; }
+.about .group { margin-top: 8px; }
+.about-title { color: var(--ink); font-weight: 600; }
+.about-sub { color: var(--sub); font-weight: 400; font-size: 11px; }
+.about .links { margin: 0; padding-left: 1.4em; font-size: 11px; }
+.about a { color: var(--blue); }
+.foot[hidden] { display: none; }
+.foot { display: flex; justify-content: space-between; align-items: center; height: 22px; margin-top: 2px; }
+.foot button { background: none; border: 0; padding: 0; color: var(--sub); font: inherit; font-size: 12px; cursor: pointer; }
+.foot button:hover, .foot button:focus-visible { color: var(--ink); }
+.info-toggle::before { content: "▶"; display: inline-block; width: 1.4em; font-size: 9px; }
+.info-toggle[aria-expanded="true"]::before { content: "▼"; }
+.reset.undo { color: var(--blue); }
+.spec { margin: 0; padding-left: 1.4em; color: var(--sub); font-size: 11px; line-height: 1.6; }
+.spec[hidden] { display: none; }
+.spec p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 開発ビルドのみ */
+.debug-panel { flex: none; border-top: 1px solid #1b2422; padding: 3px 10px; }
+.debug-panel[hidden] { display: none; }
+.debug-panel .info-toggle { background: none; border: 0; padding: 0; height: 18px; color: var(--sub); font: inherit; font-size: 12px; cursor: pointer; }
+.debug-panel .info-toggle:hover, .debug-panel .info-toggle:focus-visible { color: var(--ink); }
+.debug {
+  margin: 0; padding: 2px 0 4px 1.4em; color: #b9c9c5; font-size: 11px; line-height: 1.45;
+  display: grid; grid-template-columns: max-content 1fr; gap: 0 10px; align-content: start;
+}
+.debug[hidden] { display: none; }
+.debug dt { color: #6f7f7b; }
+.debug dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

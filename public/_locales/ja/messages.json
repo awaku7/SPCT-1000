@@ -1,0 +1,10 @@
+{
+  "extDescription": {
+    "message": "タブの再生音を、FL管風のピークメーターとテープシミュレータで楽しむ",
+    "description": "Chrome に表示する拡張の説明"
+  },
+  "actionTitle": {
+    "message": "メーターを開く",
+    "description": "ツールバーのボタンの説明"
+  }
+}

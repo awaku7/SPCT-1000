@@ -1,0 +1,10 @@
+{
+  "extDescription": {
+    "message": "Enjoy a tab's audio through an FL-tube style peak meter and a cassette tape simulator",
+    "description": "Extension description shown in Chrome"
+  },
+  "actionTitle": {
+    "message": "Open the meter",
+    "description": "Tooltip of the toolbar button"
+  }
+}

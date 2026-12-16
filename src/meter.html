@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mametech SPCT-1000</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="./meter.css">
+</head>
+<body>
+<!-- 本体（座標は 824×252 の筐体を基準にし、窓の幅に合わせて丸ごと拡大縮小する） -->
+<div id="chassis" class="chassis">
+  <div class="wood wood-l" aria-hidden="true"></div>
+  <div class="wood wood-r" aria-hidden="true"></div>
+  <div class="top-band" aria-hidden="true"></div>
+
+  <!-- FL 管の領域 -->
+  <div class="fl-area">
+    <img id="npArt" class="np-art" alt="" referrerpolicy="no-referrer" decoding="async">
+
+    <div class="meter">
+      <canvas id="meter" role="img" aria-label="左右2段、14セグメントのピークメーター" data-i18n-aria="meter.aria"></canvas>
+      <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+      <button id="start" class="overlay start" type="button" hidden data-i18n="start">クリックして開始</button>
+    </div>
+
+    <!-- 再生中の曲（Media Session から） -->
+    <section id="nowPlaying" class="np empty" aria-label="再生中の曲" data-i18n-aria="np.aria">
+      <div id="npTitle" class="np-line np-title"></div>
+      <div id="npArtist" class="np-line np-artist"></div>
+      <div id="npAlbum" class="np-line np-album"></div>
+    </section>
+
+    <!-- FL 管の表示（消灯中もうっすら見える） -->
+    <div id="flTape" class="fl fl-tape on" title="テープの銘柄" data-i18n-title="fl.tape.title"></div>
+    <div class="fl fl-type" aria-label="テープの種類" data-i18n-aria="fl.type.aria">
+      <span data-type="I">NORMAL</span><span data-type="II">CrO2</span><span data-type="IV">METAL</span>
+    </div>
+    <div class="fl fl-nr" aria-label="偽NR（偽ノイズリダクション）" data-i18n-aria="fl.nr.aria">
+      <span data-nr="label">NR</span><span data-nr="on">ON</span><span data-nr="off">OFF</span>
+    </div>
+    <div id="flDeck" class="fl fl-col fl-deck" aria-label="プレーヤー" data-i18n-aria="fl.deck.aria"></div>
+    <div id="flMeter" class="fl fl-col fl-meter" aria-label="メーター" data-i18n-aria="fl.meter.aria">
+      <span data-v="tape">TAPE</span><span data-v="source">SOURCE</span>
+    </div>
+    <div id="flOutput" class="fl fl-col fl-output" aria-label="出力" data-i18n-aria="fl.output.aria">
+      <span data-v="tape">TAPE</span><span data-v="source">SOURCE</span>
+    </div>
+  </div>
+
+  <!-- 下のパネル -->
+  <div class="bottom">
+    <div class="transport" role="group" aria-label="再生の操作" data-i18n-aria="transport.aria">
+      <button id="tpStop" class="tp tp-stop" type="button" title="停止" data-i18n-title="tp.stop" aria-label="停止" data-i18n-aria="tp.stop" disabled><i aria-hidden="true"></i></button>
+      <button id="tpPlay" class="tp tp-play" type="button" title="再生" data-i18n-title="tp.play" aria-label="再生" data-i18n-aria="tp.play" disabled><i aria-hidden="true"></i></button>
+      <button id="tpPrev" class="tp tp-prev" type="button" title="前の曲" data-i18n-title="tp.prev" aria-label="前の曲" data-i18n-aria="tp.prev" disabled><i aria-hidden="true"></i></button>
+      <button id="tpNext" class="tp tp-next" type="button" title="次の曲" data-i18n-title="tp.next" aria-label="次の曲" data-i18n-aria="tp.next" disabled><i aria-hidden="true"></i></button>
+    </div>
+    <img class="logo" src="./img/logo.png" alt="SPCT-1000 VIRTUAL COMPACT CASETTE PLAYER" width="170" height="37">
+    <button id="btnSettings" class="key key-settings" type="button" aria-expanded="false" aria-controls="details" title="詳細の調整" data-i18n-title="key.settings.title"><span>SETTINGS</span></button>
+    <button id="btnTape" class="key key-tape" type="button" aria-expanded="false" aria-controls="tapePanel" title="テープの銘柄を選ぶ" data-i18n-title="key.tape.title"><span>TAPE</span></button>
+    <button id="btnPlayer" class="key key-player" type="button" title="押すたびにデッキが切り替わる"><span>PLAYER</span></button>
+    <button id="btnMeter" class="key key-meter" type="button" title="メーターに出す音（SOURCE: テープに入る前、TAPE: テープから戻ってきた音）"><span>METER</span></button>
+    <button id="btnOutput" class="key key-output" type="button" title="聞こえる音（SOURCE: テープを通さない、TAPE: テープを通す）"><span>OUTPUT</span></button>
+  </div>
+</div>
+
+<!-- テープの銘柄を選ぶ（TAPE で開閉） -->
+<section id="tapePanel" class="panel tape-panel" aria-label="テープの銘柄" data-i18n-aria="fl.tape.title" hidden>
+  <!-- 銘柄の列はスクリプトで作り、この情報はその後ろ（末尾）に置く -->
+  <div id="specBox" class="spec-box">
+    <button id="infoToggle" class="info-toggle" type="button" aria-expanded="false" aria-controls="spec" data-i18n="info.toggle">銘柄の情報</button>
+    <div id="spec" class="spec" hidden></div>
+  </div>
+</section>
+
+<!-- 詳細の調整（SETTINGS で開閉） -->
+<section id="deck" class="deck" aria-label="詳細の調整" data-i18n-aria="key.settings.title">
+  <div id="details" class="panel details" hidden>
+    <div class="tabs" role="tablist" aria-label="設定のページ" data-i18n-aria="tabs.aria">
+      <button id="tabTape" class="tab" type="button" role="tab" aria-selected="true" aria-controls="pageTape">TAPE</button>
+      <button id="tabDeck" class="tab" type="button" role="tab" aria-selected="false" aria-controls="pageDeck">DECK</button>
+      <button id="tabAbout" class="tab" type="button" role="tab" aria-selected="false" aria-controls="pageAbout">ABOUT</button>
+    </div>
+
+    <div id="pageTape" class="page" role="tabpanel" aria-labelledby="tabTape">
+    <div class="slider" title="テープに録る音の大きさ（録音レベル）。上げるとテープで潰れやすく、下げるとヒスが目立つ。聞こえる曲の大きさは変わらない。ダブルクリックで 0 dB に戻す" data-i18n-title="rec.title">
+      <span class="plain" data-i18n="rec.label">テープ上の音量</span>
+      <input id="rec" type="range" aria-label="テープ上の音量（dB）" data-i18n-aria="rec.aria">
+      <output id="recOut"></output>
+    </div>
+    <div class="slider" title="ノーマル・クロム・メタルの差を、実測値の上に演出として強める度合い。0% で実測値だけ" data-i18n-title="typeChar.title">
+      <span class="plain" data-i18n="typeChar.label">種類の差</span>
+      <input id="typeChar" type="range" aria-label="種類ごとのキャラクターの強調（%）" data-i18n-aria="typeChar.aria">
+      <output id="typeCharOut"></output>
+    </div>
+    <div class="checks">
+      <label><input id="fxSat" type="checkbox"> <span data-i18n="fx.sat">飽和</span></label>
+      <label><input id="fxHf" type="checkbox"> <span data-i18n="fx.hf">高域の落ち方</span></label>
+      <label><input id="fxBump" type="checkbox"> <span data-i18n="fx.bump">低域のふくらみ</span></label>
+    </div>
+    <div class="slider" title="ダブルクリックで実測値どおりに戻す" data-i18n-title="hiss.title">
+      <label><input id="fxHiss" type="checkbox"> <span data-i18n="fx.hiss">ヒスノイズ</span></label>
+      <input id="hissTrim" type="range" aria-label="ヒスノイズの量（実測値からの差）" data-i18n-aria="hiss.aria">
+      <output id="hissOut"></output>
+    </div>
+    <div class="slider">
+      <label><input id="fxMod" type="checkbox"> <span data-i18n="fx.mod">変調ノイズ</span></label>
+      <input id="modDb" type="range" aria-label="変調ノイズの量（信号に対する dB）" data-i18n-aria="mod.aria">
+      <output id="modOut"></output>
+    </div>
+    <div class="slider">
+      <label><input id="fxDrop" type="checkbox"> <span data-i18n="fx.drop">ドロップアウト</span></label>
+      <input id="dropRate" type="range" aria-label="ドロップアウトの回数（1分あたり）" data-i18n-aria="dropRate.aria">
+      <output id="dropRateOut"></output>
+    </div>
+    <div class="slider">
+      <span class="sublabel" data-i18n="drop.depth">深さ</span>
+      <input id="dropDepth" type="range" aria-label="ドロップアウトの最大の深さ（µm）" data-i18n-aria="dropDepth.aria">
+      <output id="dropDepthOut"></output>
+    </div>
+    </div>
+
+    <div id="pageDeck" class="page" role="tabpanel" aria-labelledby="tabDeck" hidden>
+    <p id="deckNote" class="page-note"></p>
+    <div class="slider">
+      <label><input id="fxWow" type="checkbox"> <span data-i18n="fx.wow">ワウ・フラッター</span></label>
+      <input id="wowPct" type="range" aria-label="ワウ・フラッターの量（実効値 %）" data-i18n-aria="wow.aria">
+      <output id="wowOut"></output>
+    </div>
+    <div class="slider" title="スクレープフラッター: 数 kHz の速い速度むら。高い音ほどザラつく" data-i18n-title="scrape.title">
+      <label><input id="fxScrape" type="checkbox"> <span data-i18n="fx.scrape">スクレープ</span></label>
+      <input id="scrapePct" type="range" aria-label="スクレープフラッターの量（実効値 %）" data-i18n-aria="scrape.aria">
+      <output id="scrapeOut"></output>
+    </div>
+    <div class="slider" title="ピンチローラーの劣化: ローラー 1 回転ごとの規則正しい揺れ" data-i18n-title="pinch.title">
+      <label><input id="fxPinch" type="checkbox"> <span data-i18n="fx.pinch">ピンチローラー</span></label>
+      <input id="pinchPct" type="range" aria-label="ピンチローラーの劣化による揺れ（実効値 %）" data-i18n-aria="pinch.aria">
+      <output id="pinchOut"></output>
+    </div>
+    <div class="slider" title="速度の漂い: 数秒〜数十秒かけて、音程がゆっくり上下する" data-i18n-title="drift.title">
+      <label><input id="fxDrift" type="checkbox"> <span data-i18n="fx.drift">速度の漂い</span></label>
+      <input id="driftPct" type="range" aria-label="速度の漂い（実効値 %）" data-i18n-aria="drift.aria">
+      <output id="driftOut"></output>
+    </div>
+    <div class="slider" title="リールに連動したワウ: リールの回転に合わせた揺れ。周期はテープの位置で変わる" data-i18n-title="reel.title">
+      <label><input id="fxReel" type="checkbox"> <span data-i18n="fx.reel">リール</span></label>
+      <input id="reelPct" type="range" aria-label="リールに連動したワウ（実効値 %）" data-i18n-aria="reel.aria">
+      <output id="reelOut"></output>
+    </div>
+    <div class="slider" title="ダブルクリックで 0（調整済み）に戻す" data-i18n-title="az.title">
+      <label><input id="fxAz" type="checkbox"> <span data-i18n="fx.az">アジマス</span></label>
+      <input id="azArcmin" type="range" aria-label="ヘッドアジマスのずれ（分）" data-i18n-aria="az.aria">
+      <output id="azOut"></output>
+    </div>
+    <div class="slider">
+      <span class="sublabel" data-i18n="az.wander">揺れ</span>
+      <input id="azWander" type="range" aria-label="ヘッドアジマスの揺れ（分）" data-i18n-aria="azWander.aria">
+      <output id="azWanderOut"></output>
+    </div>
+    <div class="slider" title="再生アンプのノイズ。テープと関係なく乗る「サー」" data-i18n-title="amp.title">
+      <label><input id="fxAmp" type="checkbox"> <span data-i18n="fx.amp">アンプのノイズ</span></label>
+      <input id="ampDb" type="range" aria-label="アンプのノイズの量（ドルビーレベル比 dB）" data-i18n-aria="amp.aria">
+      <output id="ampOut"></output>
+    </div>
+    <div class="slider" title="モーターのノイズ: ブラシの「ジー」と回転のうなり" data-i18n-title="motor.title">
+      <label><input id="fxMotor" type="checkbox"> <span data-i18n="fx.motor">モーターのノイズ</span></label>
+      <input id="motorDb" type="range" aria-label="モーターのノイズの量（ドルビーレベル比 dB）" data-i18n-aria="motor.aria">
+      <output id="motorOut"></output>
+    </div>
+    <div class="slider" title="バイアスの調整。浅い: 高域が出て歪みやすい。深い: こもって高域が詰まる。ダブルクリックで最適（0）に戻す" data-i18n-title="bias.title">
+      <span class="plain" data-i18n="bias.label">バイアス</span>
+      <input id="biasDb" type="range" aria-label="バイアスの最適からのずれ（dB）" data-i18n-aria="bias.aria">
+      <output id="biasOut"></output>
+    </div>
+    <div class="slider pos" title="録音のポジション（NORMAL / CrO2 / METAL）。テープと違うものを選ぶと、バイアスが大きくずれる（例: ハイポジを NORMAL で録ると浅すぎてギラギラ歪む）" data-i18n-title="tapePos.title">
+      <span class="plain" data-i18n="tapePos.label">録音のポジション</span>
+      <select id="tapePos" aria-label="録音のポジション" data-i18n-aria="tapePos.label"></select>
+      <output id="tapePosOut"></output>
+    </div>
+    <div class="slider pos" title="再生のポジション。録音と違うものを選ぶと、再生イコライザー（NORMAL 120 µs、CrO2・METAL 70 µs）が食い違う。70 µs で録ったテープを NORMAL で再生すると明るく（ヒスも増える）、NORMAL で録ったテープを CrO2・METAL で再生するとこもる" data-i18n-title="playPos.title">
+      <span class="plain" data-i18n="playPos.label">再生のポジション</span>
+      <select id="playPos" aria-label="再生のポジション" data-i18n-aria="playPos.label"></select>
+      <output id="playPosOut"></output>
+    </div>
+    <div class="slider dolby" title="偽ノイズリダクション: ノイズリダクション（ドルビーBなど）の振る舞いを真似た近似。録音と再生でNRの設定を間違えたときの音" data-i18n-title="dolby.title">
+      <span class="plain" data-i18n="dolby.label">偽NR</span>
+      <select id="dolby" aria-label="偽ノイズリダクション" data-i18n-aria="dolby.aria"></select>
+    </div>
+    </div>
+
+    <div id="pageAbout" class="page about" role="tabpanel" aria-labelledby="tabAbout" hidden>
+      <div class="slider pos lang-row">
+        <span class="plain">Language / 言語</span>
+        <select id="lang" aria-label="Language / 言語"></select>
+      </div>
+      <p class="about-title">mametech SPCT-1000 <span class="about-sub">VIRTUAL COMPACT CASSETTE PLAYER</span> <span id="aboutVersion" class="about-sub"></span></p>
+      <p>Copyright © 2026 mamemomonga</p>
+      <p class="about-sub">Released under the MIT License.</p>
+      <p class="about-sub" data-i18n="about.notService">これはSpotify、YouTubeなどのサービスとは関係のない個人の作品です。音声は端末の中で加工するだけで保存・送信等は行いません。</p>
+      <p class="about-sub" data-i18n="about.madeWith">このプロダクトは Claude Code を利用して制作しました。</p>
+
+      <h3 class="group" data-i18n="about.sources">テープの特性の出典</h3>
+      <p data-i18n="about.sourcesText">テープの銘柄ごとの実測値（MOL400、SOL10k、ノイズ）は、Audiochromeのカセットテープ比較測定から引用しています。</p>
+      <ul class="links">
+        <li><a href="https://audiochrome.blogspot.com/2018/12/cassette-tape-comparative-measurements.html" target="_blank" rel="noopener noreferrer" data-i18n="about.link1">Cassette tape comparative measurements（Type I）</a></li>
+        <li><a href="https://audiochrome.blogspot.com/2019/04/cassette-tape-comparative-measurements.html" target="_blank" rel="noopener noreferrer" data-i18n="about.link2">Cassette tape comparative measurements（Type II: TDK SA、SF、CDing II）</a></li>
+        <li><a href="https://audiochrome.blogspot.com/2018/03/cassette-tape-comparative-measurements.html" target="_blank" rel="noopener noreferrer" data-i18n="about.link3">Cassette tape comparative measurements（Type II: Maxell CR、UDXLII、XLII、Hitachi EX）</a></li>
+        <li><a href="https://audiochrome.blogspot.com/2018/03/cassette-tape-comparative-measurements_9.html" target="_blank" rel="noopener noreferrer" data-i18n="about.link4">Cassette tape comparative measurements（Type IV）</a></li>
+      </ul>
+      <p class="about-sub" data-i18n="about.estimates">実測値の上の「種類の差」「バイアス」などは、推定と演出です。</p>
+
+      <h3 class="group" data-i18n="about.thanks">謝辞</h3>
+      <p data-i18n="about.thanksText">たくさんのカセットテープを丁寧に測定し、公開してくださったAudiochromeに感謝します。</p>
+      <p data-i18n="about.fonts">書体: Barlow Condensed（Copyright 2017 The Barlow Project Authors）、DotGothic16（Copyright 2020 The DotGothic16 Project Authors）。いずれもSIL Open Font License 1.1で配布されています。</p>
+    </div>
+
+    <div id="foot" class="foot">
+      <span></span>
+      <button id="reset" class="reset" type="button" title="詳細の調整を既定値に戻す（デッキの項目は、選んでいるデッキの値に戻す。OUTPUT、METER、PLAYER、テープの銘柄、テープ上の音量はそのまま）" data-i18n-title="reset.title" data-i18n="reset.label">詳細をリセット</button>
+    </div>
+  </div>
+</section>
+
+<!-- 検証用の情報（開発ビルドでのみ表示する。▶/▼で開閉） -->
+<section id="debugPanel" class="debug-panel" aria-label="検証用の情報" hidden>
+<button id="debugToggle" class="info-toggle" type="button" aria-expanded="false" aria-controls="debug">検証用の情報（dBFS など）</button>
+<dl id="debug" class="debug" hidden>
+  <dt>L dBFS</dt><dd><output id="dbgL">-</output></dd>
+  <dt>R dBFS</dt><dd><output id="dbgR">-</output></dd>
+  <dt>AudioContext</dt><dd><output id="dbgCtx">-</output></dd>
+  <dt>トラック</dt><dd><output id="dbgTrack">-</output></dd>
+  <dt>直近1秒が完全なゼロ</dt><dd><output id="dbgZero">-</output></dd>
+  <dt>受信</dt><dd><output id="dbgRate">-</output></dd>
+  <dt>出力の遅延</dt><dd><output id="dbgLatency">-</output></dd>
+  <dt>Media Session</dt><dd><output id="dbgMediaSession">-</output></dd>
+</dl>
+</section>
+<script type="module" src="./meter.ts"></script>
+</body>
+</html>
