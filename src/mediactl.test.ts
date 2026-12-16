@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMMAND_ACTION, availableControls, isControlAction, resolvePlaying } from "./mediactl";
+import { COMMAND_ACTION, availableControls, isControlAction, resolvePlaying, offersEnable } from "./mediactl";
 
 describe("Spotify の操作", () => {
   it("呼べるのは再生、一時停止、次の曲、前の曲だけ", () => {
@@ -20,5 +20,18 @@ describe("Spotify の操作", () => {
 
   it("ボタンごとに使えるか", () => {
     expect(availableControls(["play", "nexttrack"])).toEqual({ play: true, stop: false, next: true, prev: false });
+  });
+});
+
+describe("offersEnable", () => {
+  const ready = { settled: true, enabled: false, busy: false };
+  it("操作が1つも届いていないときだけ出す", () => {
+    expect(offersEnable([], ready)).toBe(true);
+    expect(offersEnable(["play", "pause"], ready)).toBe(false);
+  });
+  it("窓を開いた直後、読み込み直している間、読み込み直した後は出さない", () => {
+    expect(offersEnable([], { ...ready, settled: false })).toBe(false);
+    expect(offersEnable([], { ...ready, busy: true })).toBe(false);
+    expect(offersEnable([], { ...ready, enabled: true })).toBe(false);
   });
 });

@@ -16,6 +16,8 @@ export const ja: Messages = {
   "tp.play": "再生",
   "tp.prev": "前の曲",
   "tp.next": "次の曲",
+  "tp.enable": "再読み込みして操作ボタンを使う",
+  "tp.enable.title": "対象のタブのページを再読み込みして、停止や再生などのボタンを使えるようにします。再生は一度止まります",
   "key.settings.title": "詳細の調整",
   "key.tape.title": "テープの銘柄を選ぶ",
   "info.toggle": "銘柄の情報",

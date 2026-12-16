@@ -5,13 +5,16 @@
  * （画像を受け取る通信だけが起きる）。
  */
 import type { NowPlaying, NowPlayingMessage, NowPlayingRequest } from "./nowplaying";
-import { availableControls, resolvePlaying, type ControlCommand, type ControlRequest, type ControlResponse } from "./mediactl";
+import { availableControls, offersEnable, resolvePlaying, type ControlCommand, type ControlRequest, type ControlResponse } from "./mediactl";
+import { reloadWithScripts } from "./enable-controls";
 import { onLocaleChange, t, type MessageKey } from "./i18n";
 
 const DOT_FONT_FAMILY = "SPCT Dot";
 const DOT_FONT_FILE = "fonts/dotgothic16-regular.ttf";
 /** 長い文字が流れる速さ（px/秒） */
 const SCROLL_PX_PER_SEC = 40;
+/** 窓を開いてから、操作が届かないと判断するまで（ミリ秒） */
+const SETTLE_MS = 2000;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -28,12 +31,15 @@ export class NowPlayingView {
       prev: $<HTMLButtonElement>("tpPrev"),
       next: $<HTMLButtonElement>("tpNext"),
     } satisfies Record<ControlCommand, HTMLButtonElement>,
+    enable: $<HTMLButtonElement>("tpEnable"),
   };
   private actions: string[] = [];
   /** 最後に操作した結果（検証用の情報に出す） */
   private lastControl = "-";
   private info: NowPlaying | null = null;
   private answered = false;
+  /** settled: 窓を開いて少し待った。enabled: 今のページは、操作を受け取れるように読み込み直した。busy: 読み込み直している */
+  private readonly enableState = { settled: false, enabled: false, busy: false };
   /** 曲の情報がないときに出している案内 */
   private hint: MessageKey = "np.hint";
 
@@ -56,6 +62,11 @@ export class NowPlayingView {
     for (const [command, b] of Object.entries(this.el.buttons) as [ControlCommand, HTMLButtonElement][]) {
       b.addEventListener("click", () => void this.control(command));
     }
+    this.el.enable.addEventListener("click", () => void this.enableControls());
+    window.setTimeout(() => {
+      this.enableState.settled = true;
+      this.updateEnable();
+    }, SETTLE_MS);
     new ResizeObserver(() => this.layoutScroll()).observe(this.el.root);
     // タブのページが読み込み直されると、アイコンで入れたスクリプトは消える。問い合わせ直して、なければ案内を出す
     chrome.tabs.onUpdated.addListener((id, change) => {
@@ -85,6 +96,7 @@ export class NowPlayingView {
       if (!this.answered || reloaded) {
         this.answered = false;
         this.actions = [];
+        this.enableState.enabled = false;
         this.show(null, "np.reinject");
       }
     }
@@ -102,6 +114,22 @@ export class NowPlayingView {
       this.lastControl = `${command} → 送れず`;
       console.info("[SPCT] 操作できませんでした", e);
     }
+  }
+
+  /** 利用者が押したときだけ、タブを読み込み直して操作ボタンを使えるようにする */
+  private async enableControls(): Promise<void> {
+    if (this.tabId === null || this.enableState.busy) return;
+    this.enableState.busy = true;
+    this.updateEnable();
+    const result = await reloadWithScripts(this.tabId);
+    this.enableState.busy = false;
+    this.enableState.enabled = result === "ok";
+    if (result === "noAccess") this.show(null, "np.reinject");
+    this.updateEnable();
+  }
+
+  private updateEnable(): void {
+    this.el.enable.hidden = this.tabId === null || !offersEnable(this.actions, this.enableState);
   }
 
   /** 今、再生中か（Spotify の報告、なければ音の有無） */
@@ -150,6 +178,7 @@ export class NowPlayingView {
     e.art.alt = info ? t("np.artAlt", { name: info.album || info.title }) : "";
     const c = availableControls(this.actions);
     for (const [command, b] of Object.entries(e.buttons) as [ControlCommand, HTMLButtonElement][]) b.disabled = !c[command];
+    this.updateEnable();
     this.updatePlaying();
     this.layoutScroll();
   }

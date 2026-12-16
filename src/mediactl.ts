@@ -54,6 +54,14 @@ export function availableControls(actions: readonly string[]): Record<ControlCom
 }
 
 /**
+ * 「再読み込みして操作ボタンを使う」を出すか。操作が1つも届いていないときだけ出す。
+ * 一度読み込み直した後は、サイトが操作を登録しないだけなので、繰り返し勧めない
+ */
+export function offersEnable(actions: readonly string[], state: { settled: boolean; enabled: boolean; busy: boolean }): boolean {
+  return state.settled && !state.enabled && !state.busy && actions.length === 0;
+}
+
+/**
  * 再生中かどうか。Spotify が Media Session に再生状態を報告していればそれを使い、
  * 報告していなければ（"none"）、実際に音が出ているか（メーターが計測しているタブの音）で決める
  */

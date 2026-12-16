@@ -17,6 +17,8 @@ export const en = {
   "tp.play": "Play",
   "tp.prev": "Previous track",
   "tp.next": "Next track",
+  "tp.enable": "Reload page to enable controls",
+  "tp.enable.title": "Reloads the page in the target tab so that Stop, Play and the other buttons work. Playback is interrupted",
   "key.settings.title": "Detailed settings",
   "key.tape.title": "Choose a tape",
   "info.toggle": "Tape details",

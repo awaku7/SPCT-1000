@@ -118,6 +118,10 @@ body {
 .tp-prev i, .tp-next i { width: 12.6px; height: 12.2px; }
 .tp-prev i { clip-path: polygon(0 0, 25.3% 0, 25.3% 50%, 100% 0, 100% 100%, 25.3% 50%, 25.3% 100%, 0 100%); }
 .tp-next i { clip-path: polygon(0 0, 74.7% 50%, 74.7% 0, 100% 0, 100% 100%, 74.7% 100%, 74.7% 50%, 0 100%); }
+/* 操作が届かないときに、4つのボタンの代わりに出す */
+.tp-enable { left: 4.9px; width: 184.7px; color: #e6e6e6; font: 600 11px/1.2 system-ui, sans-serif; white-space: nowrap; }
+.tp-enable[hidden] { display: none; }
+.transport:has(.tp-enable:not([hidden])) .tp:not(.tp-enable) { visibility: hidden; }
 /* 再生中は再生ボタンのまわりが緑に光る */
 .tp-play.playing { border-color: var(--play-on); box-shadow: 0 0 6px rgb(32 211 176 / .55), inset 0 0 4px rgb(32 211 176 / .25); }
 
