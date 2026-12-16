@@ -234,9 +234,14 @@ body {
   /* 状態表示は Highlight を文字色にだけ使うと、白テーマ（Highlight=黒）で
      通常の文字色と重なって区別できない。背景 Highlight＋文字 HighlightText の
      組で示すと、白・黒どちらのテーマでも組み合わせとして区別できる。 */
-  /* FL管の点灯（消灯は通常の文字色のまま） */
+  /* FL管の点灯（消灯は通常の文字色のまま）。
+     色の組だけだと、テーマの Highlight が暗い色のとき小さい文字が沈んで
+     選択に見えないことがある（実機確認で判明）。文字色の枠と太字も足して、
+     形でも分かるようにする */
   .fl.on, .fl .on {
     background: Highlight; color: HighlightText;
+    font-weight: 700;
+    outline: 1px solid CanvasText; outline-offset: 0;
     text-decoration: underline; text-underline-offset: 2px;
   }
   /* 操作ボタンの印: 背景色で描いた形は背景ごと潰れるので、ボタンの文字色で描く */
@@ -249,6 +254,8 @@ body {
   .key[aria-expanded="true"]::before { background: Highlight; border-color: Highlight; }
   .key[aria-expanded="true"] > span {
     background: Highlight; color: HighlightText;
+    font-weight: 700;
+    outline: 1px solid CanvasText; outline-offset: 0;
     text-decoration: underline; text-underline-offset: 2px;
   }
   .tape-col button[aria-pressed="true"] {
