@@ -231,18 +231,32 @@ body {
  * 点灯・選択・再生中などを、システム色と色以外の手がかりで分かるようにする。
  * このブロックは forced-colors のときだけ効くので、通常の表示は変わらない。 */
 @media (forced-colors: active) {
-  /* FL管の点灯: 点灯中は Highlight 色＋下線（消灯は通常の文字色のまま） */
-  .fl.on, .fl .on { color: Highlight; text-decoration: underline; text-underline-offset: 2px; }
+  /* 状態表示は Highlight を文字色にだけ使うと、白テーマ（Highlight=黒）で
+     通常の文字色と重なって区別できない。背景 Highlight＋文字 HighlightText の
+     組で示すと、白・黒どちらのテーマでも組み合わせとして区別できる。 */
+  /* FL管の点灯（消灯は通常の文字色のまま） */
+  .fl.on, .fl .on {
+    background: Highlight; color: HighlightText;
+    text-decoration: underline; text-underline-offset: 2px;
+  }
   /* 操作ボタンの印: 背景色で描いた形は背景ごと潰れるので、ボタンの文字色で描く */
   .tp i { background: ButtonText; }
   .tp:disabled i { background: GrayText; }
-  /* 再生中: 光る枠（box-shadow）は消えるので、枠の色で示す */
-  .tp-play.playing { border-color: Highlight; }
+  /* 再生中: 光る枠（box-shadow）は消えるので、面の色で示す */
+  .tp-play.playing { background: Highlight; border-color: Highlight; }
+  .tp-play.playing i { background: HighlightText; }
   /* 開いているキーと、押されている・選ばれている項目 */
-  .key[aria-expanded="true"]::before { border-color: Highlight; }
-  .key[aria-expanded="true"] > span { color: Highlight; text-decoration: underline; text-underline-offset: 2px; }
-  .tape-col button[aria-pressed="true"] { color: Highlight; border-color: Highlight; }
-  .tab[aria-selected="true"] { color: Highlight; border-bottom-color: Highlight; }
+  .key[aria-expanded="true"]::before { background: Highlight; border-color: Highlight; }
+  .key[aria-expanded="true"] > span {
+    background: Highlight; color: HighlightText;
+    text-decoration: underline; text-underline-offset: 2px;
+  }
+  .tape-col button[aria-pressed="true"] {
+    background: Highlight; color: HighlightText; border-color: Highlight;
+  }
+  .tab[aria-selected="true"] {
+    background: Highlight; color: HighlightText; border-bottom-color: Highlight;
+  }
   /* フォーカスの輪郭 */
   :focus-visible { outline-color: Highlight; }
   .key:focus-visible::before { outline-color: Highlight; }
