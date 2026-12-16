@@ -121,6 +121,8 @@ export class TapeEngine {
   private readonly reels: Array<{ osc: OscillatorNode; depth: GainNode }>;
   /** リールの揺れの量（%）。テープの位置に合わせて周期を変えるときに使う */
   private reelPct = 0;
+  /** リールの周期を進めるタイマー。dispose() で止める */
+  private readonly reelTimer: ReturnType<typeof setInterval>;
   /** 片面のどこから始めたことにするか（0〜1） */
   private readonly reelStart = Math.random() * 0.8;
   private readonly ampNoise: NoiseLayer;
@@ -252,7 +254,7 @@ export class TapeEngine {
       return { osc, depth };
     });
     this.updateReels();
-    setInterval(() => this.updateReels(), 1000);
+    this.reelTimer = setInterval(() => this.updateReels(), 1000);
 
     // バイアスのずれ: 高域の感度が変わる（浅いと持ち上がり、深いと落ちる）
     this.biasShelf = new BiquadFilterNode(ctx, { type: "highshelf", frequency: BIAS_SHELF_HZ, gain: 0 });
@@ -316,6 +318,11 @@ export class TapeEngine {
 
     this.wet = new GainNode(ctx, { gain: 0 });
     this.play.connect(this.wet).connect(this.output);
+  }
+
+  /** 後始まり。リールのタイマーを止める（窓側の stop() から呼ぶ） */
+  dispose(): void {
+    clearInterval(this.reelTimer);
   }
 
   apply(s: TapeSettings): void {

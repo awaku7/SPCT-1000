@@ -255,6 +255,7 @@ function setFatal(f: Exclude<Fatal, null>): void {
 
 function stop(): void {
   stream?.getTracks().forEach((t) => t.stop());
+  tape?.dispose();
   if (ctx && ctx.state !== "closed") void ctx.close();
 }
 
